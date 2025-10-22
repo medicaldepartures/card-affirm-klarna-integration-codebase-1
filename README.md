@@ -1,36 +1,148 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Adyen Payment Integration with Fetch API
 
-## Getting Started
+This Next.js app demonstrates Adyen Web Drop-in payment integration using the fetch API approach.
 
-First, run the development server:
+## 🚀 Features
+
+- ✅ Adyen Web Drop-in component
+- ✅ Server-side session creation using fetch API
+- ✅ Payment result handling
+- ✅ Test environment ready
+- ✅ TypeScript support
+- ✅ Tailwind CSS styling
+
+## 📋 Setup Instructions
+
+### 1. Get Adyen Credentials
+
+1. **Sign up at Adyen**: https://ca-test.adyen.com/
+2. **Get API Key**:
+   - Go to: Developers → API credentials
+   - Generate API Key
+   - Copy the key (starts with `AQEz...`)
+
+3. **Get Merchant Account**:
+   - Look in top-right corner of Customer Area
+   - Copy your merchant account name
+
+### 2. Configure Environment
+
+Update `.env.local` with your credentials:
+
+```env
+# Client Key (already configured)
+NEXT_PUBLIC_ADYEN_CLIENT_KEY=test_VLTGMPRPZNBXFN3ZFY2MP5IIXMD2Q4GB
+
+# Add your API key here
+ADYEN_API_KEY=AQEz...YOUR_ACTUAL_API_KEY
+
+# Add your merchant account
+ADYEN_MERCHANT_ACCOUNT=YourMerchantAccount
+
+# Other settings
+NEXT_PUBLIC_ADYEN_ENVIRONMENT=test
+NEXT_PUBLIC_BASE_URL=http://localhost:3001
+```
+
+### 3. Start the App
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit: http://localhost:3001
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 🧪 Testing
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Use these test cards:
 
-## Learn More
+| Card Number | Expiry | CVC | Result |
+|------------|--------|-----|--------|
+| 4111 1111 4555 1142 | 03/2030 | 737 | ✅ Success |
+| 4988 4388 4388 4305 | 03/2030 | 737 | ✅ Success (3D Secure) |
+| 4111 1111 4555 1234 | 03/2030 | 737 | ❌ Refused |
 
-To learn more about Next.js, take a look at the following resources:
+## 🔧 How It Works
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 1. Session Creation (Backend)
+The `/api/create-session` endpoint uses fetch to call Adyen's API:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```typescript
+const response = await fetch('https://checkout-test.adyen.com/v71/sessions', {
+  method: 'POST',
+  headers: {
+    'x-api-key': process.env.ADYEN_API_KEY,
+    'idempotency-key': process.env.NEXT_PUBLIC_ADYEN_CLIENT_KEY,
+    'content-type': 'application/json'
+  },
+  body: JSON.stringify(sessionRequest)
+});
+```
 
-## Deploy on Vercel
+### 2. Frontend Integration
+The React component fetches the session and initializes Adyen Drop-in:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```typescript
+const response = await fetch('/api/create-session', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    merchantAccount: "MedicalDepartures_ECOM_US_TEST",
+    amount: { value: 1000, currency: "EUR" },
+    returnUrl: returnUrl,
+    reference: reference,
+    countryCode: "NL"
+  })
+});
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 📁 Project Structure
+
+```
+src/
+├── app/
+│   ├── api/create-session/route.ts    # Backend API for session creation
+│   ├── payment/page.tsx              # Payment page
+│   ├── payment/result/page.tsx       # Payment result page
+│   └── page.tsx                      # Home page
+├── components/
+│   └── AdyenPayment.tsx              # Main payment component
+└── .env.local                        # Environment variables
+```
+
+## 🔒 Security Notes
+
+- **API Key is server-side only** - never exposed to frontend
+- **Client Key is public** - safe to use in frontend
+- **Sessions are created fresh** - no hardcoded session data
+- **Environment variables** - credentials stored securely
+
+## 🎯 Next Steps
+
+1. [ ] Add your Adyen API credentials
+2. [ ] Test with real payment flow
+3. [ ] Implement webhook handlers
+4. [ ] Add order management
+5. [ ] Customize styling
+6. [ ] Production deployment
+
+## 📚 Resources
+
+- [Adyen Documentation](https://docs.adyen.com/)
+- [Web Drop-in Guide](https://docs.adyen.com/online-payments/web-drop-in)
+- [Test Card Numbers](https://docs.adyen.com/development-resources/testing/test-card-numbers)
+- [API Reference](https://docs.adyen.com/api-explorer/)
+
+## 🆘 Troubleshooting
+
+### "Adyen API credentials are not configured"
+- Make sure you've added `ADYEN_API_KEY` to `.env.local`
+- Restart the dev server after changing environment variables
+
+### "Invalid API Key"
+- Verify you copied the full API key from Adyen Customer Area
+- Check there are no extra spaces in the key
+
+### Network Errors
+- Ensure you're using the correct API endpoint
+- Check that your API key has the right permissions
