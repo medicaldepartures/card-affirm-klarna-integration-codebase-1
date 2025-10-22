@@ -16,8 +16,9 @@ import { TestScenario } from '../types/sample-data';
 
 export default function AdyenPayment() {
   const dropinRef = useRef<HTMLDivElement>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isConfigured, setIsConfigured] = useState(false);
   const [testConfig, setTestConfig] = useState({
     countryCode: 'US',
     scenario: 'approved' as TestScenario,
@@ -25,13 +26,17 @@ export default function AdyenPayment() {
   });
 
   useEffect(() => {
+    if (!isConfigured) return;
+
     const initializeAdyen = async () => {
       try {
+        setLoading(true);
+        setError(null);
         console.log('🚀 Starting Adyen initialization...');
 
         // Generate unique reference for this order
         const reference = `ORDER_${Date.now().toString()}`;
-        const returnUrl = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/payment/result`;
+        const returnUrl = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/payment/result?orderid=${reference}`;
 
         const requestBody = {
           merchantAccount: process.env.NEXT_PUBLIC_ADYEN_MERCHANT_ACCOUNT || "MedicalDepartures_ECOM_US_TEST",
@@ -124,7 +129,11 @@ export default function AdyenPayment() {
     };
 
     initializeAdyen();
-  }, [testConfig]);
+  }, [isConfigured, testConfig]);
+
+  const handleStartPayment = () => {
+    setIsConfigured(true);
+  };
 
   return (
     <div className="bg-white rounded-lg shadow-lg p-8">
@@ -133,44 +142,67 @@ export default function AdyenPayment() {
         <p className="text-gray-600">Amount: {(testConfig.amount.value / 100).toFixed(2)} {testConfig.amount.currency}</p>
       </div>
 
-      <TestConfiguration
-        onConfigurationChange={setTestConfig}
-        initialConfig={testConfig}
-      />
-
-      {error && (
-        <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
-          <pre className="whitespace-pre-wrap">{error}</pre>
-          <div className="mt-2 text-sm">
-            <strong>Note:</strong> You need to:
-            <ul className="list-disc ml-5 mt-1">
-              <li>Add your Adyen API key to .env.local</li>
-              <li>Get credentials from https://ca-test.adyen.com/</li>
-              <li>Update ADYEN_API_KEY in your environment</li>
-            </ul>
+      {!isConfigured ? (
+        <TestConfiguration
+          onConfigurationChange={setTestConfig}
+          onStartPayment={handleStartPayment}
+          initialConfig={testConfig}
+        />
+      ) : (
+        <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-md">
+          <h3 className="text-lg font-medium text-green-800 mb-2">Configuration Complete</h3>
+          <div className="text-sm text-green-700">
+            <p><strong>Country:</strong> {testConfig.countryCode}</p>
+            <p><strong>Scenario:</strong> {testConfig.scenario}</p>
+            <p><strong>Amount:</strong> {(testConfig.amount.value / 100).toFixed(2)} {testConfig.amount.currency}</p>
           </div>
+          <button
+            onClick={() => setIsConfigured(false)}
+            className="mt-2 text-sm text-green-600 hover:text-green-800 underline"
+          >
+            Change Configuration
+          </button>
         </div>
       )}
 
-      {loading && (
-        <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-        </div>
+      {isConfigured && (
+        <>
+          {error && (
+            <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
+              <pre className="whitespace-pre-wrap">{error}</pre>
+              <div className="mt-2 text-sm">
+                <strong>Note:</strong> You need to:
+                <ul className="list-disc ml-5 mt-1">
+                  <li>Add your Adyen API key to .env.local</li>
+                  <li>Get credentials from https://ca-test.adyen.com/</li>
+                  <li>Update ADYEN_API_KEY in your environment</li>
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {loading && (
+            <div className="flex justify-center items-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+              <p className="ml-3 text-gray-600">Initializing payment...</p>
+            </div>
+          )}
+
+          {/* Drop-in container */}
+          <div id="dropin-container" ref={dropinRef}></div>
+
+          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded">
+            <p className="text-sm text-blue-800">
+              <strong>Setup Instructions:</strong>
+            </p>
+            <ol className="list-decimal ml-5 mt-2 text-sm text-blue-700">
+              <li>Get your API key from the Adyen Customer Area</li>
+              <li>Add ADYEN_API_KEY to your .env.local file</li>
+              <li>Test with Adyen test cards in test environment</li>
+            </ol>
+          </div>
+        </>
       )}
-
-      {/* Drop-in container */}
-      <div id="dropin-container" ref={dropinRef}></div>
-
-      <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded">
-        <p className="text-sm text-blue-800">
-          <strong>Setup Instructions:</strong>
-        </p>
-        <ol className="list-decimal ml-5 mt-2 text-sm text-blue-700">
-          <li>Get your API key from the Adyen Customer Area</li>
-          <li>Add ADYEN_API_KEY to your .env.local file</li>
-          <li>Test with Adyen test cards in test environment</li>
-        </ol>
-      </div>
     </div>
   );
 }

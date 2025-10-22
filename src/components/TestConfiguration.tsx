@@ -10,6 +10,7 @@ interface TestConfigurationProps {
     scenario: TestScenario;
     amount: { value: number; currency: string };
   }) => void;
+  onStartPayment: () => void;
   initialConfig?: {
     countryCode: string;
     scenario: TestScenario;
@@ -19,6 +20,7 @@ interface TestConfigurationProps {
 
 export default function TestConfiguration({
   onConfigurationChange,
+  onStartPayment,
   initialConfig = { countryCode: 'US', scenario: 'approved', amount: { value: 1000, currency: 'USD' } }
 }: TestConfigurationProps) {
   const [countryCode, setCountryCode] = useState(initialConfig.countryCode);
@@ -150,6 +152,19 @@ export default function TestConfiguration({
           <p><strong>Scenario:</strong> {selectedScenario?.label}</p>
           <p><strong>Amount:</strong> {amount.value} {amount.currency} ({(amount.value / 100).toFixed(2)} {amount.currency})</p>
         </div>
+      </div>
+
+      {/* Start Payment Button */}
+      <div className="mt-4">
+        <button
+          onClick={onStartPayment}
+          className="w-full bg-green-600 text-white px-4 py-3 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 font-medium"
+        >
+          Start Payment Test
+        </button>
+        <p className="text-xs text-gray-500 mt-2 text-center">
+          Click to initialize Adyen payment with the selected configuration
+        </p>
       </div>
     </div>
   );

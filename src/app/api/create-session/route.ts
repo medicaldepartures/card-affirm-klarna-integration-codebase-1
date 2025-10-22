@@ -46,7 +46,8 @@ export async function POST(request: Request) {
       customReference
     );
 
-    console.log('Session request:', sessionRequest);
+    console.log('Session request:', JSON.stringify(sessionRequest, null, 2));
+    console.log('🔗 Return URL being sent to Adyen:', sessionRequest.returnUrl);
 
     // Get API key and log for debugging (remove in production)
     const apiKey = process.env.NEXT_PUBLIC_ADYEN_API_KEY;
