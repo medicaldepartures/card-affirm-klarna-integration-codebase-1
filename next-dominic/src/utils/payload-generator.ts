@@ -48,7 +48,8 @@ export function generatePaymentSessionRequest(
   countryCode: string,
   scenario: TestScenario,
   customAmount?: { value: number; currency: string },
-  customReference?: string
+  customReference?: string,
+  selectedPaymentMethods?: string[]
 ): PaymentSessionRequest {
   const customerData = getCustomerDataForScenario(countryCode, scenario);
   const config = sampleDataConfigs[countryCode];
@@ -128,13 +129,15 @@ export function generatePaymentSessionRequest(
     }
   };
 
-  return {
+  // Base session request
+  const sessionRequest: PaymentSessionRequest = {
     merchantAccount: process.env.NEXT_PUBLIC_ADYEN_MERCHANT_ACCOUNT || "MedicalDepartures_ECOM_US_TEST",
     amount,
     returnUrl,
     reference,
     countryCode,
     channel: 'web',
+    // allowedPaymentMethods: selectedPaymentMethods || config.supportedPaymentMethods,
     shopperLocale: `${customerData.country.toLowerCase()}_${customerData.country}`,
     telephoneNumber: customerData.phoneNumber,
     shopperEmail: customerData.email,
@@ -179,6 +182,29 @@ export function generatePaymentSessionRequest(
       }
     ]
   };
+
+  // Add Affirm-specific fields if Affirm is selected
+  if (selectedPaymentMethods?.includes('affirm') || config.supportedPaymentMethods.includes('affirm')) {
+    // Add Affirm-specific line items format as per documentation
+    // Based on https://docs.adyen.com/payment-methods/affirm/web-drop-in?tab=advanced-api_2
+    sessionRequest.lineItems = [
+      {
+        quantity: "1",
+        amountExcludingTax: Math.round(amount.value * 0.8).toString(),
+        description: "Test Product",
+        id: "Item #1",
+        taxAmount: Math.round(amount.value * 0.2).toString(),
+        productUrl: "https://example.com/product",
+        imageUrl: "https://example.com/product-image.jpg"
+      }
+    ];
+
+    // Add Affirm-specific session data if this is a session request
+    // Note: For session requests, we don't include paymentMethod.type
+    // as that's handled by the Drop-in component
+  }
+
+  return sessionRequest;
 }
 
 export function getAvailableCountries(): Array<{ code: string; name: string; region: string; currency: string }> {
@@ -207,4 +233,75 @@ export function getTestScenarios(): Array<{ value: string; label: string; descri
     { value: 'disputed-return_not_possible', label: 'Dispute: Return Not Possible', description: 'Creates a return not possible dispute' },
     { value: 'id-scan', label: 'ID Scan', description: 'ID scan authentication flow' }
   ];
+}
+
+/**
+ * Generate Affirm-specific payment request payload
+ * Based on https://docs.adyen.com/payment-methods/affirm/web-drop-in?tab=advanced-api_2
+ */
+export function generateAffirmPaymentRequest(
+  countryCode: string,
+  scenario: TestScenario,
+  customAmount?: { value: number; currency: string },
+  customReference?: string
+): any {
+  const customerData = getCustomerDataForScenario(countryCode, scenario);
+  const config = sampleDataConfigs[countryCode];
+
+  if (!config) {
+    throw new Error(`No sample data configuration found for country: ${countryCode}`);
+  }
+
+  const amount = customAmount || {
+    value: 5000, // Default to $50.00 as per documentation example
+    currency: config.currency
+  };
+
+  const reference = customReference || `ORDER_${Date.now()}`;
+  const returnUrl = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/payment/result?orderid=${reference}`;
+
+  return {
+    merchantAccount: process.env.NEXT_PUBLIC_ADYEN_MERCHANT_ACCOUNT || "MedicalDepartures_ECOM_US_TEST",
+    countryCode,
+    amount,
+    shopperReference: reference,
+    reference,
+    paymentMethod: {
+      type: "affirm"
+    },
+    shopperName: {
+      firstName: customerData.firstName,
+      lastName: customerData.lastName
+    },
+    telephoneNumber: customerData.phoneNumber,
+    shopperEmail: customerData.email,
+    billingAddress: {
+      city: customerData.city,
+      country: customerData.country,
+      houseNumberOrName: customerData.address.split(' ').pop() || '1',
+      postalCode: customerData.zipCode,
+      stateOrProvince: customerData.state || customerData.city,
+      street: customerData.address.split(' ').slice(0, -1).join(' ') || customerData.address
+    },
+    deliveryAddress: {
+      city: customerData.city,
+      country: customerData.country,
+      houseNumberOrName: customerData.address.split(' ').pop() || '1',
+      postalCode: customerData.zipCode,
+      stateOrProvince: customerData.state || customerData.city,
+      street: customerData.address.split(' ').slice(0, -1).join(' ') || customerData.address
+    },
+    returnUrl,
+    lineItems: [
+      {
+        quantity: "1",
+        amountExcludingTax: Math.round(amount.value * 0.8).toString(),
+        description: "Test Product",
+        id: "Item #1",
+        taxAmount: Math.round(amount.value * 0.2).toString(),
+        productUrl: "https://example.com/product",
+        imageUrl: "https://example.com/product-image.jpg"
+      }
+    ]
+  };
 }

@@ -19,6 +19,7 @@ export async function POST(request: Request) {
     const scenario = (body.scenario || 'approved') as TestScenario;
     const customAmount = body.amount;
     const customReference = body.reference;
+    const selectedPaymentMethods = body.selectedPaymentMethods || ['card'];
 
     console.log('✅ Creating session with:', { countryCode, scenario, customAmount, customReference });
 
@@ -43,7 +44,8 @@ export async function POST(request: Request) {
       countryCode,
       scenario,
       customAmount,
-      customReference
+      customReference,
+      selectedPaymentMethods
     );
 
     console.log('Session request:', JSON.stringify(sessionRequest, null, 2));

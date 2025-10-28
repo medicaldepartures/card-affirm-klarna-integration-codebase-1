@@ -1,34 +1,58 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { getAvailableCountries, getTestScenarios } from '../utils/payload-generator';
 import { TestScenario } from '../types/sample-data';
+import { sampleDataConfigs } from '../config/sample-data';
+import PaymentMethodSelector from './PaymentMethodSelector';
 
 interface TestConfigurationProps {
   onConfigurationChange: (config: {
     countryCode: string;
     scenario: TestScenario;
     amount: { value: number; currency: string };
+    selectedPaymentMethods: string[];
   }) => void;
   onStartPayment: () => void;
   initialConfig?: {
     countryCode: string;
     scenario: TestScenario;
     amount: { value: number; currency: string };
+    selectedPaymentMethods: string[];
   };
 }
 
 export default function TestConfiguration({
   onConfigurationChange,
   onStartPayment,
-  initialConfig = { countryCode: 'US', scenario: 'approved', amount: { value: 1000, currency: 'USD' } }
+  initialConfig = {
+    countryCode: 'US',
+    scenario: 'approved',
+    amount: { value: 1000, currency: 'USD' },
+    selectedPaymentMethods: ['card', 'klarna', 'affirm']
+  }
 }: TestConfigurationProps) {
   const [countryCode, setCountryCode] = useState(initialConfig.countryCode);
   const [scenario, setScenario] = useState<TestScenario>(initialConfig.scenario);
   const [amount, setAmount] = useState(initialConfig.amount);
+  const [selectedPaymentMethods, setSelectedPaymentMethods] = useState<string[]>(initialConfig.selectedPaymentMethods);
 
   const countries = getAvailableCountries();
   const scenarios = getTestScenarios();
+
+  // Get available payment methods for the selected country
+  const availablePaymentMethods = sampleDataConfigs[countryCode]?.supportedPaymentMethods || ['card'];
+
+  // Update selected payment methods when country changes
+  useEffect(() => {
+    const newAvailableMethods = sampleDataConfigs[countryCode]?.supportedPaymentMethods || ['card'];
+    const validMethods = selectedPaymentMethods.filter(method => newAvailableMethods.includes(method));
+    if (validMethods.length === 0) {
+      setSelectedPaymentMethods([newAvailableMethods[0]]);
+    } else {
+      setSelectedPaymentMethods(validMethods);
+    }
+  }, [countryCode]);
 
   const handleCountryChange = (newCountryCode: string) => {
     setCountryCode(newCountryCode);
@@ -39,7 +63,8 @@ export default function TestConfiguration({
     onConfigurationChange({
       countryCode: newCountryCode,
       scenario,
-      amount: { ...amount, currency: selectedCountry?.currency || amount.currency }
+      amount: { ...amount, currency: selectedCountry?.currency || amount.currency },
+      selectedPaymentMethods
     });
   };
 
@@ -48,7 +73,8 @@ export default function TestConfiguration({
     onConfigurationChange({
       countryCode,
       scenario: newScenario,
-      amount
+      amount,
+      selectedPaymentMethods
     });
   };
 
@@ -57,7 +83,18 @@ export default function TestConfiguration({
     onConfigurationChange({
       countryCode,
       scenario,
-      amount: newAmount
+      amount: newAmount,
+      selectedPaymentMethods
+    });
+  };
+
+  const handlePaymentMethodChange = (methods: string[]) => {
+    setSelectedPaymentMethods(methods);
+    onConfigurationChange({
+      countryCode,
+      scenario,
+      amount,
+      selectedPaymentMethods: methods
     });
   };
 
@@ -144,6 +181,15 @@ export default function TestConfiguration({
         </div>
       </div>
 
+      {/* Payment Method Selection */}
+      <div className="mt-6">
+        <PaymentMethodSelector
+          availableMethods={availablePaymentMethods}
+          selectedMethods={selectedPaymentMethods}
+          onSelectionChange={handlePaymentMethodChange}
+        />
+      </div>
+
       {/* Current Configuration Summary */}
       <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
         <h4 className="text-sm font-medium text-blue-800 mb-2">Current Configuration:</h4>
@@ -151,6 +197,7 @@ export default function TestConfiguration({
           <p><strong>Country:</strong> {selectedCountry?.name} ({selectedCountry?.code})</p>
           <p><strong>Scenario:</strong> {selectedScenario?.label}</p>
           <p><strong>Amount:</strong> {amount.value} {amount.currency} ({(amount.value / 100).toFixed(2)} {amount.currency})</p>
+          <p><strong>Payment Methods:</strong> {selectedPaymentMethods.join(', ')}</p>
         </div>
       </div>
 

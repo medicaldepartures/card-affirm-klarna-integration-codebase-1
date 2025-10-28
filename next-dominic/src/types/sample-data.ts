@@ -16,6 +16,7 @@ export interface SampleDataConfig {
   region: string;
   country: string;
   currency: string;
+  supportedPaymentMethods: string[];
   approved: SampleCustomerData;
   denied: SampleCustomerData;
   newUser: SampleCustomerData;
@@ -60,6 +61,7 @@ export interface PaymentSessionRequest {
   reference: string;
   countryCode: string;
   channel: string;
+  allowedPaymentMethods?: string[];
   shopperLocale: string;
   telephoneNumber: string;
   shopperEmail: string;
@@ -74,6 +76,7 @@ export interface PaymentSessionRequest {
     houseNumberOrName: string;
     postalCode: string;
     street: string;
+    stateOrProvince?: string;
   };
   deliveryAddress: {
     city: string;
@@ -81,17 +84,18 @@ export interface PaymentSessionRequest {
     houseNumberOrName: string;
     postalCode: string;
     street: string;
+    stateOrProvince?: string;
   };
   dateOfBirth: string;
   socialSecurityNumber?: string;
   lineItems: Array<{
-    quantity: number;
-    amountExcludingTax: number;
-    taxPercentage: number;
+    quantity: number | string;
+    amountExcludingTax: number | string;
+    taxPercentage?: number;
     description: string;
     id: string;
-    taxAmount: number;
-    amountIncludingTax: number;
+    taxAmount: number | string;
+    amountIncludingTax?: number;
     productUrl: string;
     imageUrl: string;
   }>;

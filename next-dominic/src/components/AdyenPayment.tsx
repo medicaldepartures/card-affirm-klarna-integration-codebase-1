@@ -6,6 +6,7 @@ import {
   Dropin,
   Card,
   Klarna,
+  Affirm,
 } from '@adyen/adyen-web';
 import type {
   DropinConfiguration,
@@ -22,7 +23,8 @@ export default function AdyenPayment() {
   const [testConfig, setTestConfig] = useState({
     countryCode: 'US',
     scenario: 'approved' as TestScenario,
-    amount: { value: 1000, currency: 'USD' }
+    amount: { value: 1000, currency: 'USD' },
+    selectedPaymentMethods: ['card', 'klarna', 'affirm']
   });
 
   useEffect(() => {
@@ -45,6 +47,7 @@ export default function AdyenPayment() {
           reference: reference,
           countryCode: testConfig.countryCode,
           scenario: testConfig.scenario,
+          selectedPaymentMethods: testConfig.selectedPaymentMethods,
           expiresAt: "2025-10-21T20:07:49+02:00"
         };
 
@@ -102,17 +105,40 @@ export default function AdyenPayment() {
           type: "klarna_account" // Types: 'klarna_paynow' (pay now), 'klarna' (pay later), 'klarna_account' (pay over time)
         };
 
+        // Affirm configuration based on Adyen documentation
+        const affirmConfiguration = {
+          visibility: {
+            personalDetails: "editable", // These fields will appear on the payment form and the shopper can edit them.
+            billingAddress: "editable", // These fields will appear on the payment form and the shopper can edit them.
+            deliveryAddress: "editable" // These fields will appear on the payment form and the shopper can edit them.
+          }
+        };
+
+        // Build payment methods configuration based on selected methods
+        const paymentMethodsConfig: any = {};
+        const paymentMethodComponents: any[] = [];
+
+        if (testConfig.selectedPaymentMethods.includes('card')) {
+          paymentMethodsConfig.card = {
+            _disableClickToPay: true,
+          };
+          paymentMethodComponents.push(Card);
+        }
+
+        if (testConfig.selectedPaymentMethods.includes('klarna')) {
+          paymentMethodsConfig.klarna = klarnaConfiguration;
+          paymentMethodsConfig.klarna_account = klarnaConfiguration;
+          paymentMethodComponents.push(Klarna);
+        }
+
+        if (testConfig.selectedPaymentMethods.includes('affirm')) {
+          paymentMethodsConfig.affirm = affirmConfiguration;
+          paymentMethodComponents.push(Affirm);
+        }
 
         const dropinConfiguration: DropinConfiguration = {
-          paymentMethodsConfiguration: {
-            klarna: klarnaConfiguration,
-            klarna_account: klarnaConfiguration,
-            // klarna_paynow: klarnaConfiguration,
-            card: {
-              _disableClickToPay: true,
-            },
-          },
-          paymentMethodComponents: [Klarna],
+          paymentMethodsConfiguration: paymentMethodsConfig,
+          paymentMethodComponents: paymentMethodComponents,
         };
 
         // Create Drop-in instance and mount it

@@ -6,6 +6,7 @@ export const sampleDataConfigs: Record<string, SampleDataConfig> = {
     region: 'Americas',
     country: 'US',
     currency: 'USD',
+    supportedPaymentMethods: ['card', 'klarna', 'affirm'],
     approved: {
       firstName: 'Test',
       lastName: 'Person-us',
@@ -197,6 +198,7 @@ export const sampleDataConfigs: Record<string, SampleDataConfig> = {
     region: 'Asia & Oceania',
     country: 'AU',
     currency: 'AUD',
+    supportedPaymentMethods: ['card', 'klarna'],
     approved: {
       firstName: 'Test',
       lastName: 'Person-au',
@@ -388,6 +390,7 @@ export const sampleDataConfigs: Record<string, SampleDataConfig> = {
     region: 'Asia & Oceania',
     country: 'NZ',
     currency: 'NZD',
+    supportedPaymentMethods: ['card', 'klarna'],
     approved: {
       firstName: 'Test',
       lastName: 'Person-nz',
@@ -569,6 +572,7 @@ export const sampleDataConfigs: Record<string, SampleDataConfig> = {
     region: 'Europe',
     country: 'SE',
     currency: 'SEK',
+    supportedPaymentMethods: ['card', 'klarna'],
     approved: {
       firstName: 'Testperson-se',
       lastName: 'Approved',
